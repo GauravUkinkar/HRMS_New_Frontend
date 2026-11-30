@@ -139,7 +139,7 @@ const Sidebar = ({ active, setActive, closeSidebar }) => {
         },
         {
           name: "Generate Employee ID Card",
-          link: "/addEmployee",
+          link: "/employeeicard",
         },
         {
           name: "Generate Increment Letter",

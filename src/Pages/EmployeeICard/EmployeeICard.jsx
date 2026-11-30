@@ -39,7 +39,7 @@ import jsPDF from "jspdf";
 
 const BASE_URL = import.meta.env.VITE_USER_BACKEND_URL;
 ///
-const ICARD_API = "";
+const ICARD_API = "Admin/uploadIdcard";
 
 const companyBranding = {
     pandoza: {
@@ -260,7 +260,7 @@ const EmployeeICard = () => {
 
             const formData = new FormData();
 
-            formData.append("file", pdfBlob, fileName);
+            formData.append("idcard", pdfBlob, fileName);
 
             formData.append(
                 "data",
@@ -271,7 +271,9 @@ const EmployeeICard = () => {
             );
 
             const response = await axios.post(
-                `${BASE_URL}${ICARD_API}`,
+                `${BASE_URL}${ICARD_API}?EmployeeId=${encodeURIComponent(
+                    selectedEmployee.empId
+                )}`,
                 formData,
                 {
                     withCredentials: true,

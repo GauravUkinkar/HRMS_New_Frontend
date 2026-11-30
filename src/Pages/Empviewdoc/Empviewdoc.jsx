@@ -1,4 +1,3 @@
-
 import React, { useContext, useEffect, useState } from "react";
 import "./Empviewdoc.scss";
 
@@ -38,6 +37,7 @@ const Empviewdoc = () => {
   // =====================================================
 
   const documentList = [
+    { key: "idCard", name: "Employee ID Card" },
     { key: "adharCard", name: "Aadhar Card" },
     { key: "aadharCard", name: "Aadhar Card" },
     { key: "panCard", name: "PAN Card" },
@@ -79,7 +79,7 @@ const Empviewdoc = () => {
       const baseUrl = String(BASE_URL || "").replace(/\/+$/, "");
 
       const url = `${baseUrl}/uploadDoc/getDocumentsByEmployeeId/${encodeURIComponent(
-        employeeId
+        employeeId,
       )}`;
 
       console.log("Getting Employee Documents");
@@ -105,7 +105,7 @@ const Empviewdoc = () => {
       console.error(
         "Get Documents Error:",
         error?.response?.status,
-        error?.response?.data || error
+        error?.response?.data || error,
       );
 
       setDocuments({});
@@ -144,24 +144,16 @@ const Empviewdoc = () => {
   // AVAILABLE REGULAR DOCUMENTS
   // =====================================================
 
-  const availableDocuments = documentList.filter(
-    (document, index, array) => {
-      const file = documents?.[document.key];
+  const availableDocuments = documentList.filter((document, index, array) => {
+    const file = documents?.[document.key];
 
-      if (
-        file === null ||
-        file === undefined ||
-        String(file).trim() === ""
-      ) {
-        return false;
-      }
-
-      // Avoid duplicate document names
-      return (
-        array.findIndex((item) => item.name === document.name) === index
-      );
+    if (file === null || file === undefined || String(file).trim() === "") {
+      return false;
     }
-  );
+
+    // Avoid duplicate document names
+    return array.findIndex((item) => item.name === document.name) === index;
+  });
 
   // =====================================================
   // AVAILABLE OFFICIAL LETTERS
@@ -173,7 +165,7 @@ const Empviewdoc = () => {
           typeof letter?.documentName === "string" &&
           letter.documentName.trim() !== "" &&
           typeof letter?.documentUrl === "string" &&
-          letter.documentUrl.trim() !== ""
+          letter.documentUrl.trim() !== "",
       )
     : [];
 
@@ -189,7 +181,7 @@ const Empviewdoc = () => {
     ? documents.officialLetters.find(
         (letter) =>
           typeof letter?.incrementDocumenturl === "string" &&
-          letter.incrementDocumenturl.trim() !== ""
+          letter.incrementDocumenturl.trim() !== "",
       )?.incrementDocumenturl || ""
     : "";
 
@@ -259,7 +251,7 @@ const Empviewdoc = () => {
   const handleDownload = async (
     filePath,
     documentName,
-    isOfficialLetter = false
+    isOfficialLetter = false,
   ) => {
     try {
       if (!employeeId) {
@@ -280,7 +272,7 @@ const Empviewdoc = () => {
       }
 
       const fileName = decodeURIComponent(
-        fileUrl.split("?")[0].split("/").pop()
+        fileUrl.split("?")[0].split("/").pop(),
       );
 
       if (!fileName || !fileName.includes(".")) {
@@ -300,7 +292,7 @@ const Empviewdoc = () => {
         const baseUrl = String(BASE_URL || "").replace(/\/+$/, "");
 
         const downloadUrl = `${baseUrl}/uploadDoc/download/${encodeURIComponent(
-          employeeId
+          employeeId,
         )}/${encodeURIComponent(fileName)}`;
 
         console.log("Download URL:", downloadUrl);
@@ -312,17 +304,12 @@ const Empviewdoc = () => {
       }
 
       const blob = new Blob([response.data], {
-        type:
-          response.headers["content-type"] ||
-          "application/octet-stream",
+        type: response.headers["content-type"] || "application/octet-stream",
       });
 
       downloadBlob(blob, fileName, documentName);
     } catch (error) {
-      console.error(
-        "Download Error:",
-        error?.response?.data || error
-      );
+      console.error("Download Error:", error?.response?.data || error);
 
       if (error?.response?.status === 401) {
         toast.error("Unauthorized. Please login again.");
@@ -386,27 +373,20 @@ const Empviewdoc = () => {
     >
       {/* BACK BUTTON */}
 
-      <button
-        type="button"
-        className="back-btn"
-        onClick={() => navigate(-1)}
-      >
+      <button type="button" className="back-btn" onClick={() => navigate(-1)}>
         ← Back
       </button>
 
       <div className="view-doc">
         {/* HEADER */}
 
-        <h1>
-          {selectedEmployeeId ? "Employee Documents" : "My Documents"}
-        </h1>
+        <h1>{selectedEmployeeId ? "Employee Documents" : "My Documents"}</h1>
 
         {/* EMPLOYEE DETAILS */}
 
         {employeeId && (
           <div className="document-employee-id">
             Employee ID: <strong>{employeeId}</strong>
-
             {documents?.employeeName && (
               <>
                 {" | "}
@@ -420,17 +400,13 @@ const Empviewdoc = () => {
           {/* LOADING */}
 
           {loadingDocuments && (
-            <div className="document-loading">
-              Loading Documents...
-            </div>
+            <div className="document-loading">Loading Documents...</div>
           )}
 
           {/* NO EMPLOYEE ID */}
 
           {!loadingDocuments && !employeeId && (
-            <div className="no-documents">
-              Employee ID not available.
-            </div>
+            <div className="no-documents">Employee ID not available.</div>
           )}
 
           {/* NO DOCUMENTS */}
@@ -440,9 +416,7 @@ const Empviewdoc = () => {
             availableDocuments.length === 0 &&
             availableOfficialLetters.length === 0 &&
             !incrementLetterUrl && (
-              <div className="no-documents">
-                No documents uploaded.
-              </div>
+              <div className="no-documents">No documents uploaded.</div>
             )}
 
           {/* DOCUMENTS */}
@@ -462,10 +436,7 @@ const Empviewdoc = () => {
                     const filePath = documents?.[document.key];
 
                     return (
-                      <div
-                        className="document-card"
-                        key={document.key}
-                      >
+                      <div className="document-card" key={document.key}>
                         <GrDocumentPdf className="pdf-icon" />
 
                         <p>{document.name}</p>
@@ -486,11 +457,7 @@ const Empviewdoc = () => {
                             type="button"
                             className="down"
                             onClick={() =>
-                              handleDownload(
-                                filePath,
-                                document.name,
-                                false
-                              )
+                              handleDownload(filePath, document.name, false)
                             }
                           >
                             <IoMdDownload />
@@ -504,10 +471,7 @@ const Empviewdoc = () => {
                   {/* OFFICIAL LETTERS */}
 
                   {availableOfficialLetters.map((letter, index) => (
-                    <div
-                      className="document-card"
-                      key={`official-${index}`}
-                    >
+                    <div className="document-card" key={`official-${index}`}>
                       <GrDocumentPdf className="pdf-icon" />
 
                       <p>{letter.documentName}</p>
@@ -519,7 +483,7 @@ const Empviewdoc = () => {
                           onClick={() =>
                             handlePreview(
                               letter.documentUrl,
-                              letter.documentName
+                              letter.documentName,
                             )
                           }
                         >
@@ -534,7 +498,7 @@ const Empviewdoc = () => {
                             handleDownload(
                               letter.documentUrl,
                               letter.documentName,
-                              true
+                              true,
                             )
                           }
                         >
@@ -548,10 +512,7 @@ const Empviewdoc = () => {
                   {/* INCREMENT LETTER */}
 
                   {incrementLetterUrl && (
-                    <div
-                      className="document-card"
-                      key="increment-letter"
-                    >
+                    <div className="document-card" key="increment-letter">
                       <GrDocumentPdf className="pdf-icon" />
 
                       <p>Increment Letter</p>
@@ -563,7 +524,7 @@ const Empviewdoc = () => {
                           onClick={() =>
                             handlePreview(
                               incrementLetterUrl,
-                              "Increment Letter"
+                              "Increment Letter",
                             )
                           }
                         >
@@ -578,7 +539,7 @@ const Empviewdoc = () => {
                             handleDownload(
                               incrementLetterUrl,
                               "Increment Letter",
-                              true
+                              true,
                             )
                           }
                         >
@@ -598,24 +559,24 @@ const Empviewdoc = () => {
                       <div className="preview-header">
                         <h2>{previewName}</h2>
 
-                        <button
-                          type="button"
-                          onClick={closePreview}
-                        >
+                        <button type="button" onClick={closePreview}>
                           Close
                         </button>
                       </div>
 
                       <div className="preview-content">
                         {isImageFile(previewFile) ? (
-                          <img
-                            src={previewFile}
-                            alt={previewName}
-                          />
+                          <img src={previewFile} alt={previewName} />
                         ) : (
                           <iframe
-                            src={previewFile}
+                            src={`${previewFile}#toolbar=1&navpanes=0`}
                             title={previewName}
+                            width="100%"
+                            height="600px"
+                            style={{
+                              border: "none",
+                              background: "#fff",
+                            }}
                           />
                         )}
                       </div>

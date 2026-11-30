@@ -27,6 +27,52 @@ const HolidayCalender = () => {
   // Only ADMIN and SUPERADMIN can add holidays
   const isAdmin = ["ADMIN", "SUPERADMIN"].includes(userRole);
 
+// Delete Holiday
+const handleDeleteHoliday = (record) => {
+  Modal.confirm({
+    title: "Delete Holiday",
+    content: `Are you sure you want to permanently delete "${record.description}"?`,
+    okText: "Yes, Delete",
+    okButtonProps: { danger: true },
+    cancelText: "No",
+
+    onOk: async () => {
+      try {
+        const response = await axios.delete(
+          `https://userservice.pandozasolutions.com/Admin/DeleteHoliday/${record.id}`,
+          {
+            withCredentials: true,
+          }
+        );
+
+        toast.success(
+          response.data?.responseMessage ||
+            "Holiday deleted successfully!",
+          {
+            position: "top-right",
+            autoClose: 3000,
+          }
+        );
+
+        // Refresh holiday list
+        getHolidays();
+
+      } catch (error) {
+        console.error("Delete Holiday Error:", error.response?.data || error);
+
+        toast.error(
+          error.response?.data?.responseMessage ||
+            "Unable to delete holiday",
+          {
+            position: "top-right",
+            autoClose: 3000,
+          }
+        );
+      }
+    },
+  });
+};
+
   // Cancel Holiday
   const handleCancelHoliday = (record) => {
     Modal.confirm({
@@ -39,7 +85,7 @@ const HolidayCalender = () => {
       onOk: async () => {
         try {
           const response = await axios.delete(
-            `https://userservice.pandozasolutions.com/Admin/DeleteHoliday/${record.id}`,
+            `https://userservice.pandozasolutions.com/Admin/CancelHoliday/${record.id}`,
             {
               withCredentials:true,
             }
@@ -171,39 +217,47 @@ const HolidayCalender = () => {
     },
 
     // Actions visible only to ADMIN and SUPERADMIN
-    ...(isAdmin
-      ? [
-          {
-            title: "Actions",
-            key: "actions",
-            width: 180,
-            align: "center",
+...(isAdmin
+  ? [
+      {
+        title: "Actions",
+        key: "actions",
+        width: 220,
+        align: "center",
 
-            render: (_, record) => (
-              <div
-                style={{
-                  display: "flex",
-                  gap: 8,
-                  justifyContent: "center",
-                }}
-              >
-                <Button
-                  danger
-                  size="small"
-                  icon={<StopOutlined />}
-                  disabled={
-                    String(record.status || "").toUpperCase() ===
-                    "CANCELLED"
-                  }
-                  onClick={() => handleCancelHoliday(record)}
-                >
-                  Cancel
-                </Button>
-              </div>
-            ),
-          },
-        ]
-      : []),
+        render: (_, record) => (
+          <div
+            style={{
+              display: "flex",
+              gap: 8,
+              justifyContent: "center",
+            }}
+          >
+            <Button
+              danger
+              size="small"
+              icon={<StopOutlined />}
+              disabled={
+                String(record.status || "").toUpperCase() === "CANCELLED"
+              }
+              onClick={() => handleCancelHoliday(record)}
+            >
+              Cancel
+            </Button>
+
+            <Button
+              danger
+              type="primary"
+              size="small"
+              onClick={() => handleDeleteHoliday(record)}
+            >
+              Delete
+            </Button>
+          </div>
+        ),
+      },
+    ]
+  : []),
   ];
 
   return (
