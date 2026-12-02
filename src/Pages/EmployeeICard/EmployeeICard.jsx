@@ -27,7 +27,7 @@ import {
 import {
     SearchOutlined,
     EyeOutlined,
-    FilePdfOutlined,
+    FileImageOutlined,
 } from "@ant-design/icons";
 
 import { UserContext } from "../../../Context";
@@ -35,10 +35,8 @@ import axios from "axios";
 import { toast } from "react-toastify";
 
 import html2canvas from "html2canvas";
-import jsPDF from "jspdf";
 
 const BASE_URL = import.meta.env.VITE_USER_BACKEND_URL;
-///
 const ICARD_API = "Admin/uploadIdcard";
 
 const companyBranding = {
@@ -199,6 +197,7 @@ const EmployeeICard = () => {
         setSelectedEmployee(null);
     };
 
+    // Generate JPG and upload through POST API
     const handleGenerateICard = async () => {
         if (!selectedEmployee) {
             toast.error("Please select an employee");
@@ -225,6 +224,7 @@ const EmployeeICard = () => {
         try {
             const cardElement = idCardRef.current;
 
+            // Convert ID card HTML into canvas
             const canvas = await html2canvas(cardElement, {
                 scale: 3,
                 useCORS: true,
@@ -234,33 +234,28 @@ const EmployeeICard = () => {
                 imageTimeout: 15000,
             });
 
-            const imageData = canvas.toDataURL("image/jpeg", 1);
-
-            const pdfWidth = 85.6;
-            const pdfHeight = 136.5;
-
-            const pdf = new jsPDF({
-                orientation: "portrait",
-                unit: "mm",
-                format: [pdfWidth, pdfHeight],
+            // Convert canvas into JPG Blob
+            const jpgBlob = await new Promise((resolve, reject) => {
+                canvas.toBlob(
+                    (blob) => {
+                        if (blob) {
+                            resolve(blob);
+                        } else {
+                            reject(new Error("JPG generation failed"));
+                        }
+                    },
+                    "image/jpeg",
+                    0.95
+                );
             });
 
-            pdf.addImage(
-                imageData,
-                "JPEG",
-                0,
-                0,
-                pdfWidth,
-                pdfHeight
-            );
+            // JPG filename
+            const fileName = `${selectedEmployee.empId}_ID_Card.jpg`;
 
-            const pdfBlob = pdf.output("blob");
-
-            const fileName = `${selectedEmployee.empId}_ID_Card.pdf`;
-
+            // Prepare API FormData
             const formData = new FormData();
 
-            formData.append("idcard", pdfBlob, fileName);
+            formData.append("idcard", jpgBlob, fileName);
 
             formData.append(
                 "data",
@@ -270,6 +265,7 @@ const EmployeeICard = () => {
                 })
             );
 
+            // POST API
             const response = await axios.post(
                 `${BASE_URL}${ICARD_API}?EmployeeId=${encodeURIComponent(
                     selectedEmployee.empId
@@ -284,6 +280,7 @@ const EmployeeICard = () => {
                 response?.data?.message ||
                 "Employee ID Card generated successfully"
             );
+
         } catch (error) {
             console.error("Generate Employee ID Card Error:", error);
 
@@ -553,12 +550,12 @@ const EmployeeICard = () => {
                         <Button
                             key="generate"
                             type="primary"
-                            icon={<FilePdfOutlined />}
+                            icon={<FileImageOutlined />}
                             loading={generating}
                             disabled={generating}
                             onClick={handleGenerateICard}
                         >
-                            Generate
+                            Generate JPG
                         </Button>,
 
                         <Button
@@ -603,12 +600,29 @@ const EmployeeICard = () => {
                                     />
                                 </div>
 
+
                                 <div className="employee-card-photo">
                                     <img
+                                        crossOrigin="anonymous"
                                         src={selectedEmployee.photo || ""}
                                         alt={formatName(selectedEmployee.name)}
+                                        onLoad={(e) => {
+                                            console.log("EMPLOYEE PHOTO LOADED:", {
+                                                src: e.currentTarget.currentSrc,
+                                                width: e.currentTarget.naturalWidth,
+                                                height: e.currentTarget.naturalHeight,
+                                            });
+                                        }}
+                                        onError={(e) => {
+                                            console.error("EMPLOYEE PHOTO FAILED:", {
+                                                src: e.currentTarget.currentSrc,
+                                                imageValue: selectedEmployee.photo,
+                                                error: e.currentTarget,
+                                            });
+                                        }}
                                     />
                                 </div>
+
 
                                 <div className="employee-card-name">
                                     <h2>

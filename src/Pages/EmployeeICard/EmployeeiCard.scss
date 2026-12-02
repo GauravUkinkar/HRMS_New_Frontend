@@ -1,3 +1,4 @@
+
 .employeeicard-parent {
   display: flex;
   flex-direction: column;
@@ -187,14 +188,15 @@
 
     h2 {
       color: #fff;
-      font-size: clamp(18px, 5vw, 26px);
+      font-size: 22px;
       font-weight: 700;
       letter-spacing: 2px;
-      writing-mode: vertical-rl;
-      transform: rotate(180deg);
       margin: 0;
-      position: relative;
-      z-index: 5;
+      position: absolute;
+      white-space: nowrap;
+      width: max-content;
+      transform: rotate(-90deg);
+      text-align: center;
     }
   }
 
@@ -285,12 +287,15 @@
     padding: 8px;
     border: 8px solid var(--card-primary);
     margin-bottom: 6%;
+    position: relative;
+    flex-shrink: 0;
 
     img {
       width: 100%;
       height: 100%;
       display: block;
       object-fit: cover;
+      object-position: center;
     }
   }
 
