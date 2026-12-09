@@ -45,7 +45,7 @@ const EmpLeaveManagement = lazy(() => import("./Pages/EmpLeaveManagement/EmpLeav
 const PayslipManagement = lazy(() => import("./Pages/PayslipManagement/Payslipmanagement"));
 const RegisterDevice = lazy(() => import("./Pages/RegisterDevice/RegisterDevice"));
 const JoiningLetterManagement = lazy(() => import("./Pages/JoiningLetter/JoiningLetterManagement"));
-
+import OtherAdminAttendance from "./Pages/OtherAdminAttendance/OtherAdminAttendance";
 export const routes = [
   {
     name: "All Employees",
@@ -127,6 +127,11 @@ export const routes = [
     comp: EmpLeaveManagement,
   },
 
+  {
+    path: "/other-admin-attendance",
+    comp: OtherAdminAttendance,
+    otheradminonly: true,
+  },
   /* =====================================================
      ADMIN
   ===================================================== */

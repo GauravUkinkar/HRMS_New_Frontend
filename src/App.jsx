@@ -1,3 +1,4 @@
+
 import { Route, Routes } from "react-router-dom";
 import "./App.scss";
 import { routes } from "./route";
@@ -17,33 +18,44 @@ import PageNotFound from "./Pages/PageNotFound/PageNotFound";
 
 function App() {
   const { loader } = useContext(UserContext);
+
   return (
     <>
       <ToastContainer />
+
       {loader && <Loader />}
+
       <Routes>
-        <Route path="/LeaveApplication" element={<LeaveApplication />} />
+        {/* Public authentication routes */}
         <Route path="/login" element={<Login />} />
         <Route path="/otpverification" element={<OtpVerification />} />
         <Route path="/changepass" element={<ChangePass />} />
         <Route path="/successpage" element={<SuccessPage />} />
         <Route path="/forgot" element={<Forgot />} />
 
+        {/* Protected Leave Application */}
+        <Route
+          path="/LeaveApplication"
+          element={
+            <AuthRoute>
+              <LeaveApplication />
+            </AuthRoute>
+          }
+        />
+
+        {/* All protected application routes */}
         {routes.map((item, index) => (
           <Route
             key={index}
             path={item.path}
             element={
-              item.path === "/registerDevice" ? (
+              <AuthRoute
+                adminonly={item.adminonly}
+                employeeonly={item.employeeonly}
+                otheradminonly={item.otheradminonly}
+              >
                 <item.comp />
-              ) : (
-                <AuthRoute
-                  adminonly={item.adminonly}
-                  employeeonly={item.employeeonly}
-                >
-                  <item.comp />
-                </AuthRoute>
-              )
+              </AuthRoute>
             }
           />
         ))}

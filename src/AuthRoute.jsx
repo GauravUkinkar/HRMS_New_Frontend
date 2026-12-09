@@ -1,3 +1,4 @@
+
 import { useContext } from "react";
 import { UserContext } from "../Context";
 import { Navigate } from "react-router-dom";
@@ -7,45 +8,47 @@ const AuthRoute = ({
   children,
   adminonly = false,
   employeeonly = false,
+  otheradminonly = false,
 }) => {
   const { user, loader } = useContext(UserContext);
-
 
   if (loader) {
     return <Loader />;
   }
 
-
-  if (user === null || !user) {
+  if (!user) {
     return <Navigate to="/login" replace />;
   }
 
-
-  const role = String(user?.role || "")
+  const role = String(user?.role || user?.crmRole || "")
     .trim()
     .toUpperCase();
 
-  console.log("USER:", user);
-  console.log("USER ROLE:", role);
-  console.log("ADMIN ONLY:", adminonly);
-  console.log("EMPLOYEE ONLY:", employeeonly);
+  // HR / OTHER_ADMIN access
+  if (role === "OTHERADMIN") {
+    return otheradminonly
+      ? children
+      : <Navigate to="/other-admin-attendance" replace />;
+  }
 
+  // Block other roles from HR attendance page
+  if (otheradminonly) {
+    return <Navigate to="/" replace />;
+  }
+
+  // Admin access
   if (adminonly) {
-    const allowedRoles = ["ADMIN", "SUPERADMIN"];
-
-    if (!allowedRoles.includes(role)) {
+    if (!["ADMIN", "SUPERADMIN"].includes(role)) {
       return <Navigate to="/Empdashboard" replace />;
     }
   }
 
+  // Employee access
   if (employeeonly) {
-    const allowedEmployeeRoles = ["EMPLOYEE"];
-
-    if (!allowedEmployeeRoles.includes(role)) {
+    if (role !== "EMPLOYEE") {
       return <Navigate to="/" replace />;
     }
   }
-
 
   return children;
 };

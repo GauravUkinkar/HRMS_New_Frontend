@@ -1,3 +1,4 @@
+
 import "./Login.scss";
 import Logo from "../../assets/logo.png";
 import Input from "../../comp/input/Input";
@@ -23,6 +24,28 @@ const Login = () => {
 
   const autoLoginStarted = useRef(false);
 
+  // Redirect according to the logged-in user's role
+  const redirectUser = (userData, autoLogin = false) => {
+    const role = String(userData?.role || userData?.crmRole || "")
+      .trim()
+      .toUpperCase();
+
+    let destination = "/";
+
+    if (role === "OTHER_ADMIN") {
+      destination = "/other-admin-attendance";
+    } else if (role === "EMPLOYEE") {
+      destination = "/Empdashboard";
+    }
+
+    if (autoLogin) {
+      window.location.replace(destination);
+    } else {
+      navigate(destination, { replace: true });
+    }
+  };
+
+  // Normal login
   const login = async () => {
     try {
       setLoader(true);
@@ -32,19 +55,24 @@ const Login = () => {
       console.log("NORMAL LOGIN RESPONSE:", response);
 
       if (response.status === 200) {
+        const userData = response?.data?.data;
+
+        if (!userData) {
+          toast.error("Invalid login response from server");
+          return;
+        }
+
         toast.success("Login Successfully");
 
-        const userData = response.data.data;
-
         localStorage.setItem("LoggedIn", "true");
-        localStorage.setItem("email", userData.email);
-        localStorage.setItem("token", userData.token);
-        localStorage.setItem("uid", userData.uid);
-        localStorage.setItem("role", userData.role);
+        localStorage.setItem("email", userData.email || "");
+        localStorage.setItem("token", userData.token || "");
+        localStorage.setItem("uid", userData.uid || "");
+        localStorage.setItem("role", userData.role || userData.crmRole || "");
 
         await getEmpDetails();
 
-        navigate("/", { replace: true });
+        redirectUser(userData);
       }
     } catch (error) {
       console.log("NORMAL LOGIN ERROR:", error);
@@ -78,6 +106,7 @@ const Login = () => {
     setError,
   } = UseForm(formObj, loginValidate, login);
 
+  // CRM automatic login
   useEffect(() => {
     const email = searchParams.get("email");
     const password = searchParams.get("password");
@@ -106,14 +135,19 @@ const Login = () => {
         console.log("CRM AUTO LOGIN: Calling API...");
 
         const response = await api.post("AuthController/Login", {
-          email: email,
-          password: password,
+          email,
+          password,
         });
 
         console.log("CRM AUTO LOGIN RESPONSE:", response);
 
         if (response?.status === 200) {
           const userData = response?.data?.data;
+
+          if (!userData) {
+            toast.error("Invalid login response from server");
+            return;
+          }
 
           console.log("CRM AUTO LOGIN SUCCESS:", {
             email: userData?.email,
@@ -123,18 +157,19 @@ const Login = () => {
           });
 
           localStorage.setItem("LoggedIn", "true");
-          localStorage.setItem("email", userData.email);
-          localStorage.setItem("token", userData.token);
-          localStorage.setItem("uid", userData.uid);
-          localStorage.setItem("role", userData.role);
-
-          console.log("CRM AUTO LOGIN: Token saved");
+          localStorage.setItem("email", userData.email || "");
+          localStorage.setItem("token", userData.token || "");
+          localStorage.setItem("uid", userData.uid || "");
+          localStorage.setItem(
+            "role",
+            userData.role || userData.crmRole || ""
+          );
 
           await getEmpDetails();
 
           console.log("CRM AUTO LOGIN: Employee details loaded");
 
-          window.location.replace("/");
+          redirectUser(userData, true);
         }
       } catch (error) {
         console.error("CRM AUTO LOGIN ERROR:", error);
