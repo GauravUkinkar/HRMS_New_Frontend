@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from "react";
 import "./Viewdoc.scss";
 
@@ -48,9 +49,10 @@ const Viewdoc = () => {
     try {
       setLoadingEmployees(true);
 
-      const response = await axios.get(getApiUrl("Admin/GetAllEmployee"), {
-        withCredentials: true,
-      });
+      const response = await axios.get(
+        getApiUrl("Admin/GetAllEmployee"),
+        { withCredentials: true }
+      );
 
       const employeeData = Array.isArray(response.data)
         ? response.data
@@ -66,13 +68,14 @@ const Viewdoc = () => {
             uid: employee.uid,
             employeeName: employee.employeeName,
             employeeId: employee.employeeId,
+            email: employee.email,
           };
         })
         .filter(
           (employee) =>
             employee?.uid !== null &&
             employee?.uid !== undefined &&
-            employee?.employeeId,
+            employee?.employeeId
         );
 
       setEmployees(employeeList);
@@ -85,6 +88,17 @@ const Viewdoc = () => {
     } finally {
       setLoadingEmployees(false);
     }
+  };
+
+  // ============================================
+  // GET SELECTED EMPLOYEE
+  // ============================================
+
+  const getSelectedEmployee = () => {
+    return employees.find(
+      (employee) =>
+        String(employee.uid) === String(selectedEmployee)
+    );
   };
 
   // ============================================
@@ -101,14 +115,22 @@ const Viewdoc = () => {
 
       const response = await axios.get(
         getApiUrl(
-          `uploadDoc/getDocumentsByEmployeeId/${encodeURIComponent(employeeId)}`,
+          `uploadDoc/getDocumentsByEmployeeId/${encodeURIComponent(
+            employeeId
+          )}`
         ),
-        { withCredentials: true },
+        { withCredentials: true }
       );
 
-      console.log("Employee Documents API Response:", response.data);
+      console.log(
+        "Employee Documents API Response:",
+        response.data
+      );
 
-      if (response.data?.status === "OK" && response.data?.data) {
+      if (
+        response.data?.status === "OK" &&
+        response.data?.data
+      ) {
         setDocuments(response.data.data);
       } else {
         setDocuments({});
@@ -139,7 +161,7 @@ const Viewdoc = () => {
     if (!uid) return;
 
     const selectedEmp = employees.find(
-      (employee) => String(employee.uid) === String(uid),
+      (employee) => String(employee.uid) === String(uid)
     );
 
     if (selectedEmp?.employeeId) {
@@ -177,17 +199,24 @@ const Viewdoc = () => {
   // AVAILABLE STANDARD DOCUMENTS
   // ============================================
 
-  const availableDocuments = documentList.filter((document, index, array) => {
-    const file = documents?.[document.key];
+  const availableDocuments = documentList.filter(
+    (document, index, array) => {
+      const file = documents?.[document.key];
 
-    const fileExists =
-      file !== null && file !== undefined && String(file).trim() !== "";
+      const fileExists =
+        file !== null &&
+        file !== undefined &&
+        String(file).trim() !== "";
 
-    if (!fileExists) return false;
+      if (!fileExists) return false;
 
-    // Avoid showing duplicate document names
-    return array.findIndex((item) => item.name === document.name) === index;
-  });
+      return (
+        array.findIndex(
+          (item) => item.name === document.name
+        ) === index
+      );
+    }
+  );
 
   // ============================================
   // GET OFFICIAL LETTERS
@@ -201,43 +230,39 @@ const Viewdoc = () => {
     const officialDocs = [];
 
     letters.forEach((letter, index) => {
-      // Main official letter
       if (letter?.documentUrl) {
         officialDocs.push({
           id: `official-${index}`,
           name: letter.documentName || "Official Letter",
+          deleteDocumentName:
+            letter.documentName || "Official Letter",
           url: letter.documentUrl,
+          type: "official",
         });
       }
 
-      // Increment letter
       if (letter?.incrementDocumenturl) {
         officialDocs.push({
           id: `increment-${index}`,
-          name: "Increment Letter",
+          name: letter.incrementDocumentName || "Increment Letter",
+          deleteDocumentName:
+            letter.incrementDocumentName || "Increment Letter",
           url: letter.incrementDocumenturl,
+          type: "increment",
         });
       }
     });
 
-    // Remove duplicate URLs
+    // Avoid duplicate URLs
     return officialDocs.filter(
       (item, index, array) =>
-        array.findIndex((doc) => doc.url === item.url) === index,
+        array.findIndex(
+          (doc) => doc.url === item.url
+        ) === index
     );
   };
 
   const officialLetters = getOfficialLetters();
-
-  // ============================================
-  // GET SELECTED EMPLOYEE
-  // ============================================
-
-  const getSelectedEmployee = () => {
-    return employees.find(
-      (employee) => String(employee.uid) === String(selectedEmployee),
-    );
-  };
 
   // ============================================
   // GET FILE NAME
@@ -249,7 +274,9 @@ const Viewdoc = () => {
     }
 
     try {
-      const cleanPath = String(filePath).split("?")[0].split("#")[0];
+      const cleanPath = String(filePath)
+        .split("?")[0]
+        .split("#")[0];
 
       const fileName = cleanPath.split("/").pop();
 
@@ -305,7 +332,6 @@ const Viewdoc = () => {
 
   // ============================================
   // DOWNLOAD STANDARD DOCUMENT
-  // Uses the existing backend download API
   // ============================================
 
   const handleDownload = async (filePath, documentName) => {
@@ -322,8 +348,8 @@ const Viewdoc = () => {
 
       const downloadUrl = getApiUrl(
         `uploadDoc/download/${encodeURIComponent(
-          employeeId,
-        )}/${encodeURIComponent(fileName)}`,
+          employeeId
+        )}/${encodeURIComponent(fileName)}`
       );
 
       const response = await axios.get(downloadUrl, {
@@ -337,21 +363,26 @@ const Viewdoc = () => {
 
       let finalFileName = fileName;
 
-      const contentDisposition = response.headers["content-disposition"];
+      const contentDisposition =
+        response.headers["content-disposition"];
 
       if (contentDisposition) {
         const match = contentDisposition.match(
-          /filename\*=UTF-8''([^;]+)|filename="?([^"]+)"?/i,
+          /filename\*=UTF-8''([^;]+)|filename="?([^"]+)"?/i
         );
 
         if (match) {
-          finalFileName = decodeURIComponent(match[1] || match[2]);
+          finalFileName = decodeURIComponent(
+            match[1] || match[2]
+          );
         }
       }
 
-      const blobUrl = window.URL.createObjectURL(response.data);
-      const link = document.createElement("a");
+      const blobUrl = window.URL.createObjectURL(
+        response.data
+      );
 
+      const link = document.createElement("a");
       link.href = blobUrl;
       link.download = finalFileName;
       link.style.display = "none";
@@ -369,7 +400,9 @@ const Viewdoc = () => {
       console.error("Standard Document Download Error:", error);
       console.error("Response:", error?.response?.data);
 
-      toast.error("Unable to download document. Please try again.");
+      toast.error(
+        "Unable to download document. Please try again."
+      );
     }
   };
 
@@ -377,19 +410,25 @@ const Viewdoc = () => {
   // DOWNLOAD OFFICIAL LETTER
   // ============================================
 
-  const handleOfficialDownload = async (fileUrl, documentName) => {
+  const handleOfficialDownload = async (
+    fileUrl,
+    documentName
+  ) => {
     try {
-      const response = await axios.get(fileUrl, {
-        responseType: "blob",
-      });
+      const response = await axios.get(
+        getFileUrl(fileUrl),
+        { responseType: "blob" }
+      );
 
       if (!response.data || response.data.size === 0) {
         throw new Error("Downloaded file is empty.");
       }
 
-      const blobUrl = window.URL.createObjectURL(response.data);
-      const link = document.createElement("a");
+      const blobUrl = window.URL.createObjectURL(
+        response.data
+      );
 
+      const link = document.createElement("a");
       link.href = blobUrl;
       link.download = getFileName(fileUrl, documentName);
       link.style.display = "none";
@@ -402,22 +441,30 @@ const Viewdoc = () => {
         window.URL.revokeObjectURL(blobUrl);
       }, 1000);
 
-      toast.success(`${documentName} downloaded successfully.`);
+      toast.success(
+        `${documentName} downloaded successfully.`
+      );
     } catch (error) {
       console.error("Official Letter Download Error:", error);
       console.error("Response:", error?.response?.data);
 
       toast.error(
-        "Unable to download official letter. Check the file server CORS settings.",
+        "Unable to download official letter. Check the file server CORS settings."
       );
     }
   };
 
   // ============================================
   // DELETE STANDARD DOCUMENT
+  // API: Admin/deleteFile
   // ============================================
 
   const handleDelete = async (filePath, documentName) => {
+    const fileName = getDeleteFileName(
+      filePath,
+      documentName
+    );
+
     try {
       const selectedEmp = getSelectedEmployee();
 
@@ -426,30 +473,30 @@ const Viewdoc = () => {
         return;
       }
 
-      const employeeId = selectedEmp.employeeId;
-      const fileName = getDeleteFileName(filePath, documentName);
-
       if (!fileName) {
         toast.error("Document file name not available.");
         return;
       }
 
-      const response = await axios.delete(getApiUrl("Admin/deleteFile"), {
-        params: {
-          employeeId,
-          fileName,
-        },
-        withCredentials: true,
-      });
+      const response = await axios.delete(
+        getApiUrl("Admin/deleteFile"),
+        {
+          params: {
+            employeeId: selectedEmp.employeeId,
+            fileName,
+          },
+          withCredentials: true,
+        }
+      );
 
-      // Remove only the matching document URL
+      // Remove the deleted standard document from state
       setDocuments((prev) => {
         const updated = { ...prev };
 
         Object.keys(updated).forEach((key) => {
           if (
             typeof updated[key] === "string" &&
-            getDeleteFileName(updated[key], documentName) === fileName
+            updated[key] === filePath
           ) {
             delete updated[key];
           }
@@ -464,14 +511,16 @@ const Viewdoc = () => {
       }
 
       toast.success(
-        response?.data?.message || `${documentName} deleted successfully.`,
+        response?.data?.message ||
+          `${documentName} deleted successfully.`
       );
     } catch (error) {
-      console.error("Delete Error:", error);
+      console.error("Standard Document Delete Error:", error);
       console.error("Delete Response:", error?.response?.data);
 
       toast.error(
-        error?.response?.data?.message || "Unable to delete document.",
+        error?.response?.data?.message ||
+          "Unable to delete document."
       );
     } finally {
       setDeletingFile("");
@@ -479,20 +528,130 @@ const Viewdoc = () => {
   };
 
   // ============================================
-  // CONFIRM DELETE
+  // CONFIRM STANDARD DOCUMENT DELETE
   // ============================================
 
   const confirmDelete = (filePath, documentName) => {
-    const fileName = getFileName(filePath, documentName);
-
     const confirmed = window.confirm(
-      `Are you sure you want to delete ${documentName}?`,
+      `Are you sure you want to delete ${documentName}?`
     );
 
     if (!confirmed) return;
 
-    setDeletingFile(fileName);
+    setDeletingFile(getFileName(filePath, documentName));
+
     handleDelete(filePath, documentName);
+  };
+
+  // ============================================
+  // DELETE OFFICIAL DOCUMENT
+  // API: Admin/deleteRequiredDoc
+  // ============================================
+
+  const handleOfficialDelete = async (letter) => {
+    try {
+      const selectedEmp = getSelectedEmployee();
+
+      if (!selectedEmp?.email) {
+        toast.warning("Employee email not available.");
+        return;
+      }
+
+      const documentName = letter.deleteDocumentName;
+
+      if (!documentName) {
+        toast.error("Document name not available.");
+        return;
+      }
+
+      console.log("Deleting Official Document:", {
+        email: selectedEmp.email,
+        documentName,
+      });
+
+      const response = await axios.delete(
+        getApiUrl("Admin/deleteRequiredDoc"),
+        {
+          params: {
+            email: selectedEmp.email,
+            documentName,
+          },
+          withCredentials: true,
+        }
+      );
+
+      // Remove only the selected official document
+      setDocuments((prev) => {
+        const updatedLetters = (
+          prev.officialLetters || []
+        )
+          .map((item) => {
+            const updatedItem = { ...item };
+
+            if (item.documentUrl === letter.url) {
+              updatedItem.documentUrl = null;
+            }
+
+            if (
+              item.incrementDocumenturl === letter.url
+            ) {
+              updatedItem.incrementDocumenturl = null;
+            }
+
+            return updatedItem;
+          })
+          .filter(
+            (item) =>
+              item.documentUrl ||
+              item.incrementDocumenturl
+          );
+
+        return {
+          ...prev,
+          officialLetters: updatedLetters,
+        };
+      });
+
+      if (previewFile === getFileUrl(letter.url)) {
+        setPreviewFile("");
+        setPreviewName("");
+      }
+
+      toast.success(
+        response?.data?.message ||
+          `${letter.name} deleted successfully.`
+      );
+    } catch (error) {
+      console.error("Official Document Delete Error:", error);
+      console.error("Delete Response:", error?.response?.data);
+
+      toast.error(
+        error?.response?.data?.message ||
+          "Unable to delete official document."
+      );
+    } finally {
+      setDeletingFile("");
+    }
+  };
+
+  // ============================================
+  // CONFIRM OFFICIAL DOCUMENT DELETE
+  // ============================================
+
+  const confirmOfficialDelete = (letter) => {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete ${letter.name}?`
+    );
+
+    if (!confirmed) return;
+
+    const fileName = getFileName(
+      letter.url,
+      letter.name
+    );
+
+    setDeletingFile(fileName);
+    handleOfficialDelete(letter);
   };
 
   // ============================================
@@ -500,7 +659,9 @@ const Viewdoc = () => {
   // ============================================
 
   const isImageFile = (fileUrl) => {
-    return /\.(jpg|jpeg|png|webp|gif|bmp|svg)(\?.*)?$/i.test(fileUrl);
+    return /\.(jpg|jpeg|png|webp|gif|bmp|svg)(\?.*)?$/i.test(
+      fileUrl
+    );
   };
 
   const isPdfFile = (fileUrl) => {
@@ -524,7 +685,11 @@ const Viewdoc = () => {
         },
       ]}
     >
-      <button type="button" className="back-btn" onClick={() => navigate("/")}>
+      <button
+        type="button"
+        className="back-btn"
+        onClick={() => navigate("/")}
+      >
         ← Back
       </button>
 
@@ -532,6 +697,7 @@ const Viewdoc = () => {
         <h1>View Documents</h1>
 
         <div className="view-doc-bottom">
+
           {/* EMPLOYEE DROPDOWN */}
 
           <div className="emp-list">
@@ -542,11 +708,16 @@ const Viewdoc = () => {
               disabled={loadingEmployees}
             >
               <option value="">
-                {loadingEmployees ? "Loading Employees..." : "Select Employee"}
+                {loadingEmployees
+                  ? "Loading Employees..."
+                  : "Select Employee"}
               </option>
 
               {employees.map((employee) => (
-                <option key={employee.uid} value={employee.uid}>
+                <option
+                  key={employee.uid}
+                  value={employee.uid}
+                >
                   {employee.employeeName} - {employee.employeeId}
                 </option>
               ))}
@@ -556,7 +727,9 @@ const Viewdoc = () => {
           {/* LOADING */}
 
           {loadingDocuments && (
-            <div className="document-loading">Loading Documents...</div>
+            <div className="document-loading">
+              Loading Documents...
+            </div>
           )}
 
           {/* NO DOCUMENTS */}
@@ -573,59 +746,79 @@ const Viewdoc = () => {
           {/* DOCUMENTS */}
 
           {!loadingDocuments &&
-            (availableDocuments.length > 0 || officialLetters.length > 0) && (
+            (
+              availableDocuments.length > 0 ||
+              officialLetters.length > 0
+            ) && (
               <div className="document-preview-wrapper">
+
                 {/* DOCUMENT LIST */}
 
                 <div className="document-list">
+
                   {/* STANDARD DOCUMENTS */}
 
                   {availableDocuments.map((document) => {
                     const filePath = documents[document.key];
-                    const fileName = getFileName(filePath, document.name);
+
+                    const fileName = getFileName(
+                      filePath,
+                      document.name
+                    );
 
                     return (
-                      <div className="document-card" key={document.key}>
+                      <div
+                        className="document-card"
+                        key={document.key}
+                      >
                         <GrDocumentPdf className="pdf-icon" />
 
                         <p>{document.name}</p>
 
                         <div className="btn-parent">
-                          {/* PREVIEW */}
 
                           <button
                             type="button"
                             className="pre"
                             onClick={() =>
-                              handlePreview(filePath, document.name)
+                              handlePreview(
+                                filePath,
+                                document.name
+                              )
                             }
                           >
                             <MdOutlinePreview />
                             Preview
                           </button>
 
-                          {/* DOWNLOAD */}
-
                           <button
                             type="button"
                             className="down"
                             onClick={() =>
-                              handleDownload(filePath, document.name)
+                              handleDownload(
+                                filePath,
+                                document.name
+                              )
                             }
                           >
                             <IoMdDownload />
                             Download
                           </button>
 
-                          {/* DELETE */}
+                          {/* STANDARD DELETE BUTTON */}
 
                           <button
                             type="button"
                             className="delete"
                             onClick={() =>
-                              confirmDelete(filePath, document.name)
+                              confirmDelete(
+                                filePath,
+                                document.name
+                              )
                             }
-                            disabled={deletingFile === fileName}
+                            disabled={
+                              deletingFile === fileName
+                            }
                           >
                             <MdDelete />
 
@@ -633,6 +826,7 @@ const Viewdoc = () => {
                               ? "Deleting..."
                               : "Delete"}
                           </button>
+
                         </div>
                       </div>
                     );
@@ -641,20 +835,30 @@ const Viewdoc = () => {
                   {/* OFFICIAL LETTERS */}
 
                   {officialLetters.map((letter) => {
-                    const fileName = getFileName(letter.url, letter.name);
+                    const fileName = getFileName(
+                      letter.url,
+                      letter.name
+                    );
 
                     return (
-                      <div className="document-card" key={letter.id}>
+                      <div
+                        className="document-card"
+                        key={letter.id}
+                      >
                         <GrDocumentPdf className="pdf-icon" />
 
                         <p>{letter.name}</p>
 
                         <div className="btn-parent">
+
                           <button
                             type="button"
                             className="pre"
                             onClick={() =>
-                              handlePreview(letter.url, letter.name)
+                              handlePreview(
+                                letter.url,
+                                letter.name
+                              )
                             }
                           >
                             <MdOutlinePreview />
@@ -665,30 +869,40 @@ const Viewdoc = () => {
                             type="button"
                             className="down"
                             onClick={() =>
-                              handleOfficialDownload(letter.url, letter.name)
+                              handleOfficialDownload(
+                                letter.url,
+                                letter.name
+                              )
                             }
                           >
                             <IoMdDownload />
                             Download
                           </button>
 
+                          {/* OFFICIAL DOCUMENT DELETE BUTTON */}
+
                           <button
                             type="button"
                             className="delete"
                             onClick={() =>
-                              confirmDelete(letter.url, letter.name)
+                              confirmOfficialDelete(letter)
                             }
-                            disabled={deletingFile === fileName}
+                            disabled={
+                              deletingFile === fileName
+                            }
                           >
                             <MdDelete />
+
                             {deletingFile === fileName
                               ? "Deleting..."
                               : "Delete"}
                           </button>
+
                         </div>
                       </div>
                     );
                   })}
+
                 </div>
 
                 {/* PREVIEW SECTION */}
@@ -712,21 +926,33 @@ const Viewdoc = () => {
 
                       <div className="preview-content">
                         {isImageFile(previewFile) ? (
-                          <img src={previewFile} alt={previewName} />
+                          <img
+                            src={previewFile}
+                            alt={previewName}
+                          />
                         ) : isPdfFile(previewFile) ? (
-                          <iframe src={previewFile} title={previewName} />
+                          <iframe
+                            src={previewFile}
+                            title={previewName}
+                          />
                         ) : (
-                          <iframe src={previewFile} title={previewName} />
+                          <iframe
+                            src={previewFile}
+                            title={previewName}
+                          />
                         )}
                       </div>
                     </>
                   ) : (
                     <div className="preview-empty">
                       <MdOutlinePreview />
-                      <p>Select Preview to view the document</p>
+                      <p>
+                        Select Preview to view the document
+                      </p>
                     </div>
                   )}
                 </div>
+
               </div>
             )}
         </div>

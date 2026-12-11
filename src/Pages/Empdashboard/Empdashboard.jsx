@@ -11,7 +11,7 @@ import { HiUsers } from "react-icons/hi2";
 import { FaUsersSlash } from "react-icons/fa6";
 import { PiUserSwitchFill } from "react-icons/pi";
 import { Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
-
+import PunchOutPopup from "../../comp/PunchOutPopup/PunchOutPopup";
 import { LuListChecks } from "react-icons/lu";
 import { LuUsers } from "react-icons/lu";
 import { Table, Tag } from "antd";
@@ -111,7 +111,6 @@ const EmployeeDash = () => {
       },
     },
   ];
-
   const [quote] = useState(() => {
     const randomIndex = Math.floor(Math.random() * quotes.length);
     return quotes[randomIndex];
@@ -142,9 +141,17 @@ const EmployeeDash = () => {
   const [punchOutTime, setPunchOutTime] = useState(null);
   const [punchingIn, setPunchingIn] = useState(false);
   const [punchingOut, setPunchingOut] = useState(false);
+  const [showPunchOutPopup, setShowPunchOutPopup] = useState(false);
+  const [punchOutSummary, setPunchOutSummary] = useState({
+    punchInTime: null,
+    punchOutTime: null,
+    attendanceStatus: "Pending",
+    workingDuration: "--",
+  });
   const remainingTimerRef = useRef(null);
   const remainingSecondsRef = useRef(0);
   const remainingEndTimeRef = useRef(null);
+  const isRefreshingRef = useRef(false);
 
   // Set a new countdown based on the latest remaining seconds from the API.
   const updateRemainingSeconds = (seconds) => {
@@ -355,78 +362,129 @@ const EmployeeDash = () => {
     )}:${String(seconds).padStart(2, "0")}`;
   };
   const remainingTimeText = formatRemainingTime(remainingSeconds);
+const calculateWorkingDuration = (punchIn, punchOut) => {
+  if (!punchIn || !punchOut) return "--";
 
-  const handlePunchOut = async () => {
-    const employeeId = user?.employeeId;
+  const start = new Date(punchIn);
+  const end = new Date(punchOut);
 
-    if (!employeeId) {
-      toast.error("Employee ID not found");
-      return;
-    }
+  if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+    return "--";
+  }
 
-    if (punchingOut) return;
+  const difference = Math.max(0, end.getTime() - start.getTime());
 
-    try {
-      setPunchingOut(true);
+  const totalMinutes = Math.floor(difference / 60000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
 
-      const response = await axios.get(
-        `${BASE_URL2}api/punch/OUT/${employeeId}/false`,
-        {
-          withCredentials: true,
-        },
-      );
+  return `${hours} hours ${minutes} minutes`;
+};
 
-      console.log("PUNCH OUT RESPONSE:", response.data);
+const handlePunchOut = async () => {
+  const employeeId = user?.employeeId;
 
-      if (response.status === 200) {
-        updateRemainingSeconds(0);
+  if (!employeeId) {
+    toast.error("Employee ID not found");
+    return;
+  }
 
-        toast.success(response?.data?.message || "Punch Out Successful!", {
-          position: "top-right",
-          autoClose: 3000,
-        });
+  if (punchingOut) return;
 
-        // Refresh employee work-session data
-        const punchDetails = await getEmployeeWorkSession();
+  try {
+    setPunchingOut(true);
 
-        if (punchDetails) {
-          window.dispatchEvent(
-            new CustomEvent("punchUpdated", {
-              detail: {
-                employeeId,
-                action: "punchOut",
-                ...punchDetails,
-              },
-            }),
-          );
-        }
-
-        // Refresh attendance table
-        await getEmployeeData();
-
-        // Refresh dashboard summary
-        await getTodaydata();
-
-        // Refresh employee attendance calendar
-        await fetchAttendance();
+    const response = await axios.get(
+      `${BASE_URL2}api/punch/OUT/${employeeId}/false`,
+      {
+        withCredentials: true,
       }
-    } catch (error) {
-      console.error("PUNCH OUT ERROR:", error);
-      console.error("STATUS:", error?.response?.status);
-      console.error("RESPONSE:", error?.response?.data);
+    );
 
-      toast.error(
-        error?.response?.data?.message ||
-        "Unable to punch out. Please try again.",
+    console.log("PUNCH OUT RESPONSE:", response.data);
+
+    if (response.status === 200) {
+      updateRemainingSeconds(0);
+
+      toast.success(
+        response?.data?.message || "Punch Out Successful!",
         {
           position: "top-right",
           autoClose: 3000,
-        },
+        }
       );
-    } finally {
-      setPunchingOut(false);
+
+      // Get updated punch-in and punch-out details
+      const punchDetails = await getEmployeeWorkSession();
+
+      if (punchDetails) {
+        window.dispatchEvent(
+          new CustomEvent("punchUpdated", {
+            detail: {
+              employeeId,
+              action: "punchOut",
+              ...punchDetails,
+            },
+          })
+        );
+      }
+
+      // Refresh attendance and get current employee status
+      const currentEmployeeAttendance = await getEmployeeData();
+
+      // Refresh dashboard summary
+      await getTodaydata();
+
+      // Refresh employee attendance calendar
+      await fetchAttendance();
+
+      // Get actual punch times
+      const finalPunchInTime =
+        punchDetails?.punchInTime || punchInTime;
+
+      const finalPunchOutTime =
+        punchDetails?.punchOutTime ||
+        new Date().toISOString();
+
+      // Calculate total working duration
+      const totalDuration = calculateWorkingDuration(
+        finalPunchInTime,
+        finalPunchOutTime
+      );
+
+      // Get attendance status from API
+      const finalAttendanceStatus =
+        currentEmployeeAttendance?.status || "Pending";
+
+      // Prepare popup data
+      setPunchOutSummary({
+        punchInTime: finalPunchInTime,
+        punchOutTime: finalPunchOutTime,
+        attendanceStatus: finalAttendanceStatus,
+        workingDuration: totalDuration,
+      });
+
+      // Open thank-you popup
+      setShowPunchOutPopup(true);
     }
-  };
+  } catch (error) {
+    console.error("PUNCH OUT ERROR:", error);
+    console.error("STATUS:", error?.response?.status);
+    console.error("RESPONSE:", error?.response?.data);
+
+    toast.error(
+      error?.response?.data?.message ||
+        "Unable to punch out. Please try again.",
+      {
+        position: "top-right",
+        autoClose: 3000,
+      }
+    );
+  } finally {
+    setPunchingOut(false);
+  }
+};
+
 
   const confirmPunchOut = () => {
     toast(
@@ -584,9 +642,17 @@ const EmployeeDash = () => {
     try {
       setLoader(true);
       const response = await axios.get(`${BASE_URL2}api/punch/details`);
+      const attendanceRecords = Array.isArray(response?.data?.data)
+  ? response.data.data
+  : [];
+
+const currentEmployeeAttendance = attendanceRecords.find(
+  (item) =>
+    String(item?.employeeId) === String(user?.employeeId)
+);
 
       const tableData =
-        response?.data?.data
+        attendanceRecords
           ?.sort(
             (a, b) => new Date(a?.punchIn || 0) - new Date(b?.punchIn || 0),
           )
@@ -608,8 +674,8 @@ const EmployeeDash = () => {
           })) || [];
 
       setData(tableData);
-
       console.log("TODAY ATTENDANCE:", tableData);
+      return currentEmployeeAttendance || null;
     } catch (error) {
       console.error("Attendance API Error:", error);
       toast.error(
@@ -809,46 +875,46 @@ const EmployeeDash = () => {
     setShowUnread(false);
   };
 
-  const getNotifications = async () => {
-    try {
+const getNotifications = async (showBirthday = true, silent = false) => {
+  try {
+    if (!silent) {
       setNotificationLoader(true);
+    }
 
-      const response = await axios.get(
-        `${BASE_URL_USER}Notification/getMyNotifications`,
-        {
-          withCredentials: true,
-        },
-      );
-
-      console.log("NOTIFICATION API RESPONSE:", response.data);
-
-      const notificationData = Array.isArray(response.data)
-        ? response.data.map((item) => item?.data).filter(Boolean)
-        : [];
-
-      console.log("NOTIFICATION DATA:", notificationData);
-
-      setNotifications(notificationData);
-
-      const birthdayNotificationData = notificationData.find(
-        (notification) =>
-          !notification?.isRead && isBirthdayNotification(notification),
-      );
-
-      if (birthdayNotificationData) {
-        setBirthdayNotification(birthdayNotificationData);
-        setShowBirthdayPopup(true);
+    const response = await axios.get(
+      `${BASE_URL_USER}Notification/getMyNotifications`,
+      {
+        withCredentials: true,
       }
-    } catch (error) {
-      console.error("Notification API Error:", error);
-      console.error("Status:", error?.response?.status);
-      console.error("Response:", error?.response?.data);
+    );
 
-      setNotifications([]);
-    } finally {
+    const notificationData = Array.isArray(response.data)
+      ? response.data.map((item) => item?.data).filter(Boolean)
+      : [];
+
+    setNotifications(notificationData);
+
+    const birthdayNotificationData = notificationData.find(
+      (notification) =>
+        !notification?.isRead &&
+        isBirthdayNotification(notification)
+    );
+
+    // Only show the birthday popup during normal loading,
+    // not during automatic background refresh.
+    if (showBirthday && birthdayNotificationData) {
+      setBirthdayNotification(birthdayNotificationData);
+      setShowBirthdayPopup(true);
+    }
+
+  } catch (error) {
+    console.error("Notification API Error:", error);
+  } finally {
+    if (!silent) {
       setNotificationLoader(false);
     }
-  };
+  }
+};
 
   const getNotificationCount = async () => {
     try {
@@ -986,6 +1052,48 @@ const EmployeeDash = () => {
       setAttendanceData([]);
     }
   };
+  // ======================================
+// AUTOMATIC DASHBOARD REFRESH FUNCTION
+// ======================================
+
+const refreshDashboardData = async () => {
+  if (!user?.employeeId || isRefreshingRef.current) {
+    return;
+  }
+
+  try {
+    isRefreshingRef.current = true;
+
+    console.log("Dashboard auto refresh started...");
+
+    await Promise.allSettled([
+      // Refresh remaining working time and punch details
+      getEmployeeWorkSession(),
+
+      // Refresh today's attendance table
+      getEmployeeData(),
+
+      // Refresh attendance summary cards
+      getTodaydata(),
+
+      // Refresh notifications without reopening birthday popup
+      getNotifications(false, true),
+
+      // Refresh unread notification count
+      getNotificationCount(),
+
+      // Refresh attendance calendar
+      fetchAttendance(),
+    ]);
+
+    console.log("Dashboard auto refresh completed.");
+
+  } catch (error) {
+    console.error("Dashboard refresh error:", error);
+  } finally {
+    isRefreshingRef.current = false;
+  }
+};
 
   const [crmEntries, setCrmEntries] = useState([]);
   const [crmLoading, setCrmLoading] = useState(false);
@@ -1132,7 +1240,21 @@ const EmployeeDash = () => {
       setBirthdayLoader(false);
     }
   };
+// ======================================
+// AUTO REFRESH EVERY 30 SECONDS
+// ======================================
 
+useEffect(() => {
+  if (!user?.employeeId) return;
+
+  const refreshInterval = setInterval(() => {
+    refreshDashboardData();
+  }, 30000);
+
+  return () => {
+    clearInterval(refreshInterval);
+  };
+}, [user?.employeeId]);
   useEffect(() => {
     getEmployeeData();
     getTodaydata();
@@ -1266,7 +1388,6 @@ const EmployeeDash = () => {
                 </div>
               ))}
             </div>
-
             {/* // Attendence */}
             <div className="box3">
               <div className="box3-left">
@@ -1882,13 +2003,23 @@ const EmployeeDash = () => {
             </div>
           </div>
         </div>
-      </MainPanel>
-      <BirthdayPopup
-        open={showBirthdayPopup}
-        notification={birthdayNotification}
-        employee={user}
-        onClose={handleBirthdayPopupClose}
-      />
+</MainPanel>
+
+<PunchOutPopup
+  open={showPunchOutPopup}
+  onClose={() => setShowPunchOutPopup(false)}
+  punchInTime={punchOutSummary.punchInTime}
+  punchOutTime={punchOutSummary.punchOutTime}
+  attendanceStatus={punchOutSummary.attendanceStatus}
+  workingDuration={punchOutSummary.workingDuration}
+/>
+
+<BirthdayPopup
+  open={showBirthdayPopup}
+  notification={birthdayNotification}
+  employee={user}
+  onClose={handleBirthdayPopupClose}
+/>
     </>
   );
 };
