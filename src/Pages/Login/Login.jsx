@@ -6,11 +6,12 @@ import UseForm from "../../UseForm";
 import { loginValidate } from "../../validators/LoginValidtate";
 
 import LoginImg from "../../assets/login.png";
-import { useContext, useEffect, useRef } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { api } from "../../api";
 import { toast } from "react-toastify";
 import { UserContext } from "../../../Context";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import Cookies from "js-cookie";
 
 const Login = () => {
   const formObj = {
@@ -24,7 +25,12 @@ const Login = () => {
 
   const autoLoginStarted = useRef(false);
 
-  // Redirect according to the logged-in user's role
+  // Remember Me state
+  const [rememberMe, setRememberMe] = useState(
+    Cookies.get("rememberMe") === "true"
+  );
+
+  // Redirect according to role
   const redirectUser = (userData, autoLogin = false) => {
     const role = String(userData?.role || userData?.crmRole || "")
       .trim()
@@ -52,8 +58,6 @@ const Login = () => {
 
       const response = await api.post("AuthController/Login", values);
 
-      console.log("NORMAL LOGIN RESPONSE:", response);
-
       if (response.status === 200) {
         const userData = response?.data?.data;
 
@@ -62,13 +66,38 @@ const Login = () => {
           return;
         }
 
+        // Save or remove Remember Me cookies
+        if (rememberMe) {
+          Cookies.set("rememberMe", "true", {
+            expires: 36500,
+            sameSite: "Lax",
+          });
+
+          Cookies.set("savedEmail", values.email, {
+            expires: 36500,
+            sameSite: "Lax",
+          });
+
+          Cookies.set("savedPassword", values.password, {
+            expires: 36500,
+            sameSite: "Lax",
+          });
+        } else {
+          Cookies.remove("rememberMe");
+          Cookies.remove("savedEmail");
+          Cookies.remove("savedPassword");
+        }
+
         toast.success("Login Successfully");
 
         localStorage.setItem("LoggedIn", "true");
         localStorage.setItem("email", userData.email || "");
         localStorage.setItem("token", userData.token || "");
         localStorage.setItem("uid", userData.uid || "");
-        localStorage.setItem("role", userData.role || userData.crmRole || "");
+        localStorage.setItem(
+          "role",
+          userData.role || userData.crmRole || ""
+        );
 
         await getEmpDetails();
 
@@ -76,7 +105,6 @@ const Login = () => {
       }
     } catch (error) {
       console.log("NORMAL LOGIN ERROR:", error);
-      console.log("ERROR RESPONSE:", error?.response?.data);
 
       const errormessage = error?.response?.data;
 
@@ -106,19 +134,38 @@ const Login = () => {
     setError,
   } = UseForm(formObj, loginValidate, login);
 
+  // Load saved credentials when login page opens
+  useEffect(() => {
+    const savedEmail = Cookies.get("savedEmail");
+    const savedPassword = Cookies.get("savedPassword");
+
+    if (
+      Cookies.get("rememberMe") === "true" &&
+      savedEmail &&
+      savedPassword
+    ) {
+      handleChange({
+        target: {
+          name: "email",
+          value: savedEmail,
+        },
+      });
+
+      handleChange({
+        target: {
+          name: "password",
+          value: savedPassword,
+        },
+      });
+    }
+  }, []);
+
   // CRM automatic login
   useEffect(() => {
     const email = searchParams.get("email");
     const password = searchParams.get("password");
 
-    console.log("CRM AUTO LOGIN PARAMS:", {
-      email,
-      hasPassword: !!password,
-      passwordLength: password?.length,
-    });
-
     if (!email || !password) {
-      console.log("CRM AUTO LOGIN: Missing email or password");
       return;
     }
 
@@ -132,14 +179,10 @@ const Login = () => {
       try {
         setLoader(true);
 
-        console.log("CRM AUTO LOGIN: Calling API...");
-
         const response = await api.post("AuthController/Login", {
           email,
           password,
         });
-
-        console.log("CRM AUTO LOGIN RESPONSE:", response);
 
         if (response?.status === 200) {
           const userData = response?.data?.data;
@@ -148,13 +191,6 @@ const Login = () => {
             toast.error("Invalid login response from server");
             return;
           }
-
-          console.log("CRM AUTO LOGIN SUCCESS:", {
-            email: userData?.email,
-            uid: userData?.uid,
-            role: userData?.role,
-            hasToken: !!userData?.token,
-          });
 
           localStorage.setItem("LoggedIn", "true");
           localStorage.setItem("email", userData.email || "");
@@ -167,16 +203,10 @@ const Login = () => {
 
           await getEmpDetails();
 
-          console.log("CRM AUTO LOGIN: Employee details loaded");
-
           redirectUser(userData, true);
         }
       } catch (error) {
         console.error("CRM AUTO LOGIN ERROR:", error);
-        console.error(
-          "CRM AUTO LOGIN ERROR RESPONSE:",
-          error?.response?.data
-        );
 
         const message =
           error?.response?.data?.responseMessage ||
@@ -238,8 +268,16 @@ const Login = () => {
 
           <div className="password-footer">
             <div className="rem">
-              <input type="checkbox" className="checkbox" />
-              <label className="remember">Remember me</label>
+              <input
+                type="checkbox"
+                className="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+              />
+
+              <label className="remember">
+                Remember me
+              </label>
             </div>
 
             <Link to="/forgot" className="forgot-password">
