@@ -1,10 +1,11 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import axios from "axios";
-import { Table, Tag } from "antd";
+import { Table, Tag, DatePicker } from "antd";
 import { toast } from "react-toastify";
 import MainPanel from "../../comp/MainPanel/MainPanel";
 import "./OtherAdminAttendance.scss";
+import dayjs from "dayjs";
 
 const BASE_URL_USER = import.meta.env.VITE_USER_BACKEND_URL;
 const BASE_URL_ATTENDANCE = import.meta.env.VITE_ATTENDANCE_URL;
@@ -155,12 +156,46 @@ const getWorkingMilliseconds = (record, now) => {
 };
 
 const OtherAdminAttendance = () => {
+
+  // ============================================================
+  // TODAY ATTENDANCE STATES
+  // ============================================================
+
   const [attendanceData, setAttendanceData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [lastUpdated, setLastUpdated] = useState(null);
   const [currentTime, setCurrentTime] = useState(new Date());
 
-  // Live clock: updates every second
+  // ============================================================
+  // TAB STATES
+  // ============================================================
+
+  const [activeTab, setActiveTab] = useState("today");
+
+  // ============================================================
+  // PREVIOUS ATTENDANCE STATES
+  // ============================================================
+
+  const [previousStartDate, setPreviousStartDate] = useState(
+    dayjs().format("YYYY-MM-DD")
+  );
+
+  const [previousEndDate, setPreviousEndDate] = useState(
+    dayjs().format("YYYY-MM-DD")
+  );
+
+  const [previousAttendanceList, setPreviousAttendanceList] = useState([]);
+
+  const [previousAttendanceLoading, setPreviousAttendanceLoading] =
+    useState(false);
+
+  const [previousAttendanceLoaded, setPreviousAttendanceLoaded] =
+    useState(false);
+
+  // ============================================================
+  // LIVE CLOCK: UPDATES EVERY SECOND
+  // ============================================================
+
   useEffect(() => {
     const timer = setInterval(() => {
       setCurrentTime(new Date());
@@ -168,6 +203,10 @@ const OtherAdminAttendance = () => {
 
     return () => clearInterval(timer);
   }, []);
+
+  // ============================================================
+  // GET TODAY ATTENDANCE API
+  // ============================================================
 
   const fetchTodayAttendance = useCallback(async (showError = false) => {
     try {
@@ -220,6 +259,7 @@ const OtherAdminAttendance = () => {
         );
 
         const punchIn = attendance?.punchIn || "";
+
         const punchOut =
           attendance?.punchOut ||
           attendance?.punchOutByAdmin ||
@@ -230,6 +270,7 @@ const OtherAdminAttendance = () => {
         const row = {
           key: employeeId || index,
           employeeId: employeeId || "-",
+
           employeeName: formatName(
             employee?.employeeName ||
             employee?.name ||
@@ -237,8 +278,10 @@ const OtherAdminAttendance = () => {
             attendance?.employeeName ||
             "-"
           ),
+
           punchIn: punchIn ? formatTime(punchIn) : "-",
           punchOut: punchOut ? formatTime(punchOut) : "-",
+
           status,
           attendance,
         };
@@ -258,8 +301,11 @@ const OtherAdminAttendance = () => {
         if (a.attendance && !b.attendance) return -1;
         if (!a.attendance && b.attendance) return 1;
 
-        const aTime = parsePunchDate(a.attendance?.punchIn)?.getTime() || 0;
-        const bTime = parsePunchDate(b.attendance?.punchIn)?.getTime() || 0;
+        const aTime =
+          parsePunchDate(a.attendance?.punchIn)?.getTime() || 0;
+
+        const bTime =
+          parsePunchDate(b.attendance?.punchIn)?.getTime() || 0;
 
         return aTime - bTime;
       });
@@ -268,6 +314,7 @@ const OtherAdminAttendance = () => {
 
       setAttendanceData(tableData);
       setLastUpdated(new Date());
+
     } catch (error) {
       console.error(
         "ATTENDANCE FETCH ERROR:",
@@ -280,12 +327,16 @@ const OtherAdminAttendance = () => {
           "Unable to load today's attendance"
         );
       }
+
     } finally {
       setLoading(false);
     }
   }, []);
 
-  // API refresh every 30 seconds
+  // ============================================================
+  // API REFRESH EVERY 30 SECONDS
+  // ============================================================
+
   useEffect(() => {
     fetchTodayAttendance(true);
 
@@ -296,6 +347,98 @@ const OtherAdminAttendance = () => {
     return () => clearInterval(interval);
   }, [fetchTodayAttendance]);
 
+  // ============================================================
+  // GET PREVIOUS ATTENDANCE API
+  // ============================================================
+
+  const getPreviousAttendance = async (
+    startDate = previousStartDate,
+    endDate = previousEndDate
+  ) => {
+    try {
+      setPreviousAttendanceLoading(true);
+
+      const response = await axios.get(
+        `${BASE_URL_ATTENDANCE}api/punch/getPreviousAttendence`,
+        {
+          params: {
+            startDate,
+            endDate,
+          },
+        }
+      );
+
+      console.log("PREVIOUS ATTENDANCE API RESPONSE:", response.data);
+
+      const attendanceList = Array.isArray(response?.data?.data)
+        ? response.data.data
+        : Array.isArray(response?.data)
+          ? response.data
+          : Array.isArray(response?.data?.result)
+            ? response.data.result
+            : [];
+
+      setPreviousAttendanceList(attendanceList);
+      setPreviousAttendanceLoaded(true);
+
+    } catch (error) {
+      console.error(
+        "PREVIOUS ATTENDANCE API ERROR:",
+        error?.response?.data || error
+      );
+
+      setPreviousAttendanceList([]);
+
+      toast.error(
+        error?.response?.data?.message ||
+        "Unable to load previous attendance"
+      );
+
+    } finally {
+      setPreviousAttendanceLoading(false);
+    }
+  };
+
+  // ============================================================
+  // SEARCH PREVIOUS ATTENDANCE
+  // ============================================================
+
+  const handlePreviousAttendanceSearch = async () => {
+    if (!previousStartDate || !previousEndDate) {
+      toast.error("Please select start date and end date");
+      return;
+    }
+
+    if (dayjs(previousStartDate).isAfter(dayjs(previousEndDate))) {
+      toast.error("Start date cannot be greater than end date");
+      return;
+    }
+
+    await getPreviousAttendance(
+      previousStartDate,
+      previousEndDate
+    );
+  };
+
+  // ============================================================
+  // CHANGE TAB
+  // ============================================================
+
+  const handleTabChange = (tab) => {
+    setActiveTab(tab);
+
+    if (tab === "previous" && !previousAttendanceLoaded) {
+      getPreviousAttendance(
+        previousStartDate,
+        previousEndDate
+      );
+    }
+  };
+
+  // ============================================================
+  // TODAY ATTENDANCE COLUMNS
+  // ============================================================
+
   const columns = [
     {
       title: "Emp ID",
@@ -303,28 +446,33 @@ const OtherAdminAttendance = () => {
       key: "employeeId",
       width: 130,
     },
+
     {
       title: "Employee Name",
       dataIndex: "employeeName",
       key: "employeeName",
       width: 250,
     },
+
     {
       title: "Punch In",
       dataIndex: "punchIn",
       key: "punchIn",
       width: 130,
     },
+
     {
       title: "Punch Out",
       dataIndex: "punchOut",
       key: "punchOut",
       width: 130,
     },
+
     {
       title: "Working Time",
       key: "workingTime",
       width: 180,
+
       render: (_, record) => {
         if (!record.attendance) return "-";
 
@@ -340,10 +488,12 @@ const OtherAdminAttendance = () => {
         );
       },
     },
+
     {
       title: "Remaining Time",
       key: "remainingTime",
       width: 190,
+
       render: (_, record) => {
         if (!record.attendance || record.status === "ABSENT") return "-";
 
@@ -367,11 +517,13 @@ const OtherAdminAttendance = () => {
         );
       },
     },
+
     {
       title: "Status",
       dataIndex: "status",
       key: "status",
       width: 130,
+
       render: (status) => {
         const colors = {
           FULL_DAY: "green",
@@ -389,48 +541,333 @@ const OtherAdminAttendance = () => {
     },
   ];
 
+  // ============================================================
+  // PREVIOUS ATTENDANCE COLUMNS
+  // ============================================================
+
+  const previousAttendanceColumns = [
+    {
+      title: "Emp ID",
+      dataIndex: "employeeId",
+      key: "employeeId",
+      width: 130,
+      align: "center",
+    },
+
+    {
+      title: "Employee Name",
+      dataIndex: "employeeName",
+      key: "employeeName",
+      width: 220,
+      align: "center",
+    },
+
+    {
+      title: "Designation",
+      dataIndex: "employeeDesignation",
+      key: "employeeDesignation",
+      width: 180,
+      align: "center",
+      render: (designation) => designation || "-",
+    },
+
+    {
+      title: "Date",
+      dataIndex: "date",
+      key: "date",
+      width: 140,
+      align: "center",
+
+      render: (_, record) => {
+        const attendanceDate =
+          record?.attendanceDate ||
+          record?.date ||
+          record?.punchIn ||
+          record?.punchOut;
+
+        return attendanceDate
+          ? dayjs(attendanceDate).format("DD MMM YYYY")
+          : "-";
+      },
+    },
+
+    {
+      title: "Punch In",
+      dataIndex: "punchIn",
+      key: "punchIn",
+      width: 180,
+      align: "center",
+
+      render: (time, record) => {
+        if (!time) return "-";
+
+        return (
+          <span>
+            {formatTime(time)}
+
+            {record?.punchInByAdmin && (
+              <span className="admin-punch-label">
+                {" "} 
+              </span>
+            )}
+          </span>
+        );
+      },
+    },
+
+    {
+      title: "Punch Out",
+      dataIndex: "punchOut",
+      key: "punchOut",
+      width: 180,
+      align: "center",
+
+      render: (time, record) => {
+        if (!time) return "-";
+
+        return (
+          <span>
+            {formatTime(time)}
+
+            {record?.punchOutByAdmin && (
+              <span className="admin-punch-label">
+                {" "} 
+              </span>
+            )}
+          </span>
+        );
+      },
+    },
+
+    {
+      title: "Status",
+      dataIndex: "status",
+      key: "status",
+      width: 130,
+      align: "center",
+
+      render: (status) => {
+        const normalizedStatus = String(status || "")
+          .trim()
+          .toUpperCase();
+
+        if (
+          normalizedStatus === "FULL_DAY" ||
+          normalizedStatus === "PRESENT"
+        ) {
+          return <Tag color="green">Full Day</Tag>;
+        }
+
+        if (normalizedStatus === "HALF_DAY") {
+          return <Tag color="orange">Half Day</Tag>;
+        }
+
+        if (normalizedStatus === "ABSENT") {
+          return <Tag color="red">Absent</Tag>;
+        }
+
+        return (
+          <Tag color="blue">
+            {status || "-"}
+          </Tag>
+        );
+      },
+    },
+  ];
+
+  // ============================================================
+  // JSX
+  // ============================================================
+
   return (
     <MainPanel
       title="Today's Attendance"
-      breadcrumbs={[{ label: "Today's Attendance" }]}
+      breadcrumbs={[
+        {
+          label: "Today's Attendance",
+        },
+      ]}
     >
       <div className="other-admin-attendance">
+
+        {/* ================= HEADER ================= */}
+
         <div className="other-admin-attendance-header">
+
           <div>
-            <h2>Today's Employee Attendance</h2>
-            <p>Attendance details for all employees.</p>
+            <h2>
+              {activeTab === "today"
+                ? "Today's Employee Attendance"
+                : "Previous Employee Attendance"}
+            </h2>
+
+            <p>
+              {activeTab === "today"
+                ? "Attendance details for all employees."
+                : "Check employee attendance between selected dates."}
+            </p>
           </div>
 
-          <div className="attendance-refresh-info">
-            <span className="refresh-dot"></span>
-            Auto refresh: 30 seconds
-          </div>
+          {activeTab === "today" && (
+            <div className="attendance-refresh-info">
+              <span className="refresh-dot"></span>
+              Auto refresh: 30 seconds
+            </div>
+          )}
+
         </div>
 
-        <div className="attendance-table-wrapper">
-          <Table
-            columns={columns}
-            dataSource={attendanceData}
-            loading={loading}
-            pagination={{
-              pageSize: 10,
-              showSizeChanger: true,
-              pageSizeOptions: ["10", "20", "50", "100"],
-              showTotal: (total) => `Total ${total} employees`,
-            }}
-            scroll={{ x: 1100 }}
-            locale={{
-              emptyText: "No employee records found",
-            }}
-          />
+        {/* ================= TABS ================= */}
+
+        <div className="attendance-tabs">
+
+          <button
+            type="button"
+            className={`attendance-tab ${
+              activeTab === "today" ? "active" : ""
+            }`}
+            onClick={() => handleTabChange("today")}
+          >
+            Today's Attendance
+          </button>
+
+          <button
+            type="button"
+            className={`attendance-tab ${
+              activeTab === "previous" ? "active" : ""
+            }`}
+            onClick={() => handleTabChange("previous")}
+          >
+            View Previous Attendance
+          </button>
+
         </div>
 
-        <div className="attendance-last-updated">
-          Last updated:{" "}
-          {lastUpdated
-            ? lastUpdated.toLocaleTimeString("en-IN")
-            : "Loading..."}
-        </div>
+        {/* ================= TODAY ATTENDANCE ================= */}
+
+        {activeTab === "today" ? (
+
+          <>
+
+            <div className="attendance-table-wrapper">
+
+              <Table
+                columns={columns}
+                dataSource={attendanceData}
+                loading={loading}
+                pagination={{
+                  pageSize: 10,
+                  showSizeChanger: true,
+                  pageSizeOptions: ["10", "20", "50", "100"],
+                  showTotal: (total) => `Total ${total} employees`,
+                }}
+                scroll={{ x: 1100 }}
+                locale={{
+                  emptyText: "No employee records found",
+                }}
+              />
+
+            </div>
+
+            <div className="attendance-last-updated">
+              Last updated:{" "}
+              {lastUpdated
+                ? lastUpdated.toLocaleTimeString("en-IN")
+                : "Loading..."}
+            </div>
+
+          </>
+
+        ) : (
+
+          /* ================= PREVIOUS ATTENDANCE ================= */
+
+          <>
+
+            {/* DATE RANGE SEARCH */}
+
+            <div className="previous-attendance-search">
+
+              <div className="date-range-wrapper">
+
+                <DatePicker
+                  value={
+                    previousStartDate
+                      ? dayjs(previousStartDate)
+                      : null
+                  }
+                  format="DD-MM-YYYY"
+                  placeholder="Start Date"
+                  onChange={(date) => {
+                    setPreviousStartDate(
+                      date ? date.format("YYYY-MM-DD") : ""
+                    );
+                  }}
+                />
+
+                <span className="date-arrow">→</span>
+
+                <DatePicker
+                  value={
+                    previousEndDate
+                      ? dayjs(previousEndDate)
+                      : null
+                  }
+                  format="DD-MM-YYYY"
+                  placeholder="End Date"
+                  onChange={(date) => {
+                    setPreviousEndDate(
+                      date ? date.format("YYYY-MM-DD") : ""
+                    );
+                  }}
+                />
+
+              </div>
+
+              <button
+                type="button"
+                className="search-attendance-btn"
+                onClick={handlePreviousAttendanceSearch}
+                disabled={previousAttendanceLoading}
+              >
+                {previousAttendanceLoading
+                  ? "Searching..."
+                  : "Search Attendance"}
+              </button>
+
+            </div>
+
+            {/* PREVIOUS ATTENDANCE TABLE */}
+
+            <div className="attendance-table-wrapper">
+
+              <Table
+                columns={previousAttendanceColumns}
+                dataSource={previousAttendanceList.map(
+                  (item, index) => ({
+                    ...item,
+                    key: `${item?.employeeId || "employee"}-${item?.date || index}-${index}`,
+                  })
+                )}
+                loading={previousAttendanceLoading}
+                pagination={{
+                  pageSize: 10,
+                  showSizeChanger: true,
+                  pageSizeOptions: ["10", "20", "50", "100"],
+                  showTotal: (total) => `Total ${total} records`,
+                }}
+                scroll={{ x: 1100 }}
+                locale={{
+                  emptyText: "No previous attendance records found",
+                }}
+              />
+
+            </div>
+
+          </>
+
+        )}
+
       </div>
     </MainPanel>
   );

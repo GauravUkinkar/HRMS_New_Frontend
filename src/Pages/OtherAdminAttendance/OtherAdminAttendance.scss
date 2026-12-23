@@ -43,6 +43,45 @@
     display: inline-block;
   }
 
+  // ============================================================
+  // ATTENDANCE TABS
+  // ============================================================
+
+  .attendance-tabs {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 20px 0;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .attendance-tab {
+    background: transparent;
+    border: none;
+    padding: 12px 18px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #666;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.3s ease;
+    white-space: nowrap;
+
+    &.active {
+      color: #1677ff;
+      border-bottom-color: #1677ff;
+      font-weight: 600;
+    }
+
+    &:hover {
+      color: #1677ff;
+    }
+  }
+
+  // ============================================================
+  // ATTENDANCE TABLE
+  // ============================================================
+
   .attendance-table-wrapper {
     width: 100%;
     overflow-x: auto;
@@ -54,7 +93,88 @@
     color: #888;
     font-size: 12px;
   }
+
+  // ============================================================
+  // PREVIOUS ATTENDANCE SEARCH
+  // ============================================================
+
+  .previous-attendance-search {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .date-range-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    .ant-picker {
+      min-width: 160px;
+      height: 40px;
+      border-radius: 6px;
+    }
+  }
+
+  .date-arrow {
+    color: #777;
+    font-size: 18px;
+  }
+
+  .search-attendance-btn {
+    padding: 10px 20px;
+    background: #1677ff;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+
+    &:hover {
+      background: #0958d9;
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  }
+
+  // ============================================================
+  // ADMIN PUNCH LABEL
+  // ============================================================
+
+  .admin-punch-label {
+    color: #1677ff;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  // ============================================================
+  // WORKING AND REMAINING TIME
+  // ============================================================
+
+  .working-time {
+    color: #16a34a;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .remaining-time {
+    color: #d97706;
+    font-weight: 600;
+    white-space: nowrap;
+  }
 }
+
+// ============================================================
+// RESPONSIVE DESIGN
+// ============================================================
 
 @media (max-width: 768px) {
   .other-admin-attendance {
@@ -63,6 +183,58 @@
     .other-admin-attendance-header {
       align-items: flex-start;
       flex-direction: column;
+    }
+
+    .previous-attendance-search {
+      align-items: stretch;
+      flex-direction: column;
+    }
+
+    .date-range-wrapper {
+      width: 100%;
+      flex-wrap: wrap;
+
+      .ant-picker {
+        flex: 1;
+        min-width: 130px;
+      }
+    }
+
+    .search-attendance-btn {
+      width: 100%;
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .other-admin-attendance {
+    .attendance-tabs {
+      gap: 4px;
+      overflow-x: auto;
+    }
+
+    .attendance-tab {
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+
+    .other-admin-attendance-header {
+      h2 {
+        font-size: 18px;
+      }
+
+      p {
+        font-size: 13px;
+      }
+    }
+
+    .date-range-wrapper {
+      gap: 8px;
+
+      .ant-picker {
+        min-width: 0;
+        width: 100%;
+      }
     }
   }
 }
