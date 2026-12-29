@@ -523,7 +523,7 @@ const getEmployee = async () => {
                 >
                   <MenuItem value="Pandoza Solutions Pvt.Ltd">Pandoza Solutions Pvt.Ltd</MenuItem>
                   <MenuItem value="Akka Foundation">Akka Foundation</MenuItem>
-                  <MenuItem value="NVM Infratech">NVM Infratech</MenuItem>
+                  <MenuItem value="NVM Infratech">NVM Infratech Pvt.Ltd</MenuItem>
 
                   <MenuItem value="The Indian Journey">
                     The Indian Journey

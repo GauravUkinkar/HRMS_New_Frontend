@@ -67,7 +67,7 @@ const companyConfig = {
     location: "Pune",
   },
 
-  "NVM Infratech": {
+  "NVM Infratech Pvt.Ltd": {
     logo: nvmLogo,
     watermark: nvmWatermark,
     address: "214, 10 BIZ PARK, VIMANNAGAR, PUNE – 411014",
@@ -754,8 +754,8 @@ const handleSubmit = async (e) => {
                 Akka Foundation
               </MenuItem>
 
-              <MenuItem value="NVM Infratech">
-                NVM Infratech
+              <MenuItem value="NVM Infratech Pvt.Ltd">
+                NVM Infratech Pvt.Ltd
               </MenuItem>
 
             </SelectInput>

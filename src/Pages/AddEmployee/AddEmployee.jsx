@@ -288,13 +288,21 @@ const AddEmployee = () => {
                     <MenuItem value="Contract">Contract</MenuItem>
                   </SelectInput>
 
-                  <Input
-                    label="Company Name"
-                    name="companyName"
-                    value={values.companyName}
-                    onChange={handleChange}
-                    placeholder="Company Name"
-                  />
+                <SelectInput
+                  error={error.companyName}
+                  name="companyName"
+                  value={employeeData.companyName}
+                  onChange={handleChange}
+                  label="Company Name"
+                >
+                  <MenuItem value="Pandoza Solutions Pvt.Ltd">Pandoza Solutions Pvt.Ltd</MenuItem>
+                  <MenuItem value="Akka Foundation">Akka Foundation</MenuItem>
+                  <MenuItem value="NVM Infratech">NVM Infratech Pvt.Ltd</MenuItem>
+
+                  <MenuItem value="The Indian Journey">
+                    The Indian Journey
+                  </MenuItem>
+                </SelectInput>
 
                   <Input
                     label="Date of Joining"

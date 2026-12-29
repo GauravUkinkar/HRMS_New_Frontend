@@ -65,7 +65,7 @@ const companyConfig = {
     email: "info@pandozasolutions.com",
   },
 
-  "Nvm Infratech": {
+  "Nvm Infratech Pvt.Ltd": {
     logo: nvmLogo,
     watermark: nvmWatermark,
     address: "214, 10 BIZ PARK, VIMANNAGAR, PUNE – 411014",
@@ -478,8 +478,8 @@ const Internshipletter = () => {
                 Akka Foundation
               </MenuItem>
 
-              <MenuItem value="Nvm Infratech">
-                Nvm Infratech
+              <MenuItem value="Nvm Infratech Pvt.Ltd">
+                Nvm Infratech Pvt.Ltd
               </MenuItem>
             </SelectInput>
 
